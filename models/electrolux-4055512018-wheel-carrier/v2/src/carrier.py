@@ -14,7 +14,9 @@ Y — поперёк (0 = середина), Z — по толщине (0 = за
 пары стенок (усики) держат проволоку, направляющая проходит между колёсами.
 
 uv run carrier.py                 -> для печати: electrolux-4055512018-wheel-carrier.3mf,
-                                     каретка, крючок и два ролика, у каждой детали подложка
+                                     каретка, крючок и два ролика, у каждой детали подложка,
+                                     у каретки ещё опоры: слайсерная поддержка не нужна
+uv run carrier.py --bed           -> сцена для картинки стола: подложки и опоры другим цветом, не для печати
 uv run carrier.py --test          -> пробник: верх каретки с пазом и верхней парой усиков и два крючка,
                                      плотный (одна лунка на торце) и посвободнее (две лунки)
 uv run carrier.py --filled        -> сцена для картинки: деталь, колёса, проволока, не для печати
@@ -121,7 +123,7 @@ WHEEL_D, WHEEL_RIM_H, WHEEL_HUB_D, WHEEL_HUB_H = 25.0, 7.0, 13.7, 5.0
 WHEEL_BORE_D = AXLE_D + 0.5    # отверстие: зазор, чтобы ролик свободно крутился
 WHEEL_CBORE_D = BARB_D + 1.2   # выборка на торце под защёлку оси
 WHEEL_CBORE_H = 2.3            # её глубина; остаётся осевой люфт около 0.5 мм
-WHEEL_PRINT_X = 52.0           # где ролики лежат на столе: в стороне от каретки и её поддержек,
+WHEEL_PRINT_X = 42.0           # где ролики лежат на столе: в стороне от каретки,
 WHEEL_PRINT_Y = 22.0           # подложки всех трёх деталей не ближе PAD_GAP друг к другу
 
 # Подложки: кольцо в один первый слой вокруг пятна каждой детали на столе, после печати отрывается, как кайма.
@@ -132,11 +134,23 @@ PAD_W = 8.0                   # у роликов
 PAD_H = 0.25                  # толщина: только первый слой
 PAD_GAP = 2.0                 # между подложками соседних деталей: не сливаются
 
+# Опоры: каретка печатается стоя, и под осями, под площадкой у стола и под поперечной стенкой STUB_X нужна опора.
+# Дерево слайсера не годится: ствол 60-80 мм высотой стоит на пятачке 4-12 мм, и из ASA его срывает со стола.
+# Поэтому опоры часть модели. Они либо стоят на подложке каретки и невысокие, либо растут под 45° из самой каретки
+# и стола не касаются. После печати выламываются. Остальные нависания - мостики до 8 мм или 45°, им опора не нужна.
+SUP_GAP = 0.2                 # зазор под тем, что опора держит: один слой
+SUP_SIDE = 0.4                # зазор между опорой и кареткой сбоку
+SUP_W = 4.4                   # ширина опоры под осью: ось разрезана, опора держит обе половины
+SUP_NECK_W = 1.1              # шейки, на которых опора верхней оси держится за площадку: ширина
+SUP_NECK_L = (2.0, 1.2)       # и длина нижних и верхних
+SUP_COMB = 1.2                # верх опоры под осью - гребёнка с таким шагом зубьев и просветов: легче отломить
+
 # только для картинки: проволока корзины, направляющая
 WIRE_D = 3.0                   # проволока: по радиусу крючка
 WIRE_Y = 17.5                  # две проволоки вдоль детали
 RAIL_H = 20.0                  # направляющая между колёсами
 BODY_COLOR, WHEEL_COLOR, WIRE_COLOR, RAIL_COLOR = None, "#5d636e", "#d9822b", "#8d99a8"
+TEAR_COLOR = "#d9822b"         # то, что после печати отламывают
 
 HOOK_X = L_TOTAL - LIP_T - HOOK_R   # центр крючка
 
@@ -286,6 +300,65 @@ def slot():
     return m + extrude_xz([(TOP_X - ch, z0), (TOP_X + 0.01, z0 - ch), (TOP_X + 0.01, z1 + ch), (TOP_X - ch, z1)], -hw, hw)
 
 
+def axle_keepout(x):
+    """Место, куда опора оси заходить не должна: конус и нижнее ребро с зазором SUP_GAP, дальше всё выше низа оси.
+    Верх опоры под осью плоский: бока, поднятые вдоль круглой оси, печатались бы точками в полмиллиметра.
+    До прорези ось снизу сплошная, и там нужен зазор. Половинки разрезанной оси слайсер начинает на 0.2 мм выше низа оси,
+    поэтому под ними зазор уже есть."""
+    g = SUP_GAP
+    z_slit = AXLE_TOP - SLIT_L
+    fin = extrude_xz([(x, T_RIM - 1), (x - FIN_R - g, T_RIM - 1), (x - FIN_R - g, T_RIM), (x - CONE_D1 / 2 - g, SEAT_Z),
+                      (x - CONE_D1 / 2 - g, SEAT_Z + g), (x, SEAT_Z + g)], -SUP_W, SUP_W)
+    return (cyl(x, 0, T_RIM - 0.5, SEAT_Z, CONE_D0 + 2 * g, CONE_D1 + 2 * g) + cyl(x, 0, SEAT_Z - 0.01, SEAT_Z + g, CONE_D1 + 2 * g)
+            + fin + box(x - AXLE_D / 2 - g, -W, SEAT_Z, x, W, z_slit + g)
+            + box(x - AXLE_D / 2, -W, z_slit, x, W, AXLE_TOP + 1)
+            + box(x - BARB_D / 2 + 0.06, -W, AXLE_TOP - BARB_H - g, x, W, AXLE_TOP + 1))
+
+
+def comb(x):
+    """Просветы в верху опоры под осью."""
+    cut = None
+    for z in np.arange(SEAT_Z + SUP_GAP + SUP_COMB, AXLE_TOP - SUP_COMB, 2 * SUP_COMB):
+        c = box(x - AXLE_D / 2 - 1.4, -W, z, x, W, z + SUP_COMB)
+        cut = c if cut is None else cut + c
+    return cut
+
+
+def supports():
+    """Опоры для печати стоя: выламываются после печати. Координаты те же, что у каретки."""
+    hw, g = SUP_W / 2, SUP_GAP
+    z_top = T_RIM + PLATEAU_T
+    # под площадкой у стола: низкая ступенька на подложке
+    step = box(0, -14.6, T_RIM + SUP_SIDE, PLATEAU_IN - g, 14.6, z_top)
+    # под нижней осью: невысокая стенка на подложке
+    # ближе к пластине, под конусом, она идёт внутрь выреза вокруг оси под 45°
+    x = AXLE_X[0]
+    zi, zc = z_top + SUP_SIDE, T_RIM + 2 * SUP_SIDE
+    edge, top = x - AXLE_CLEAR_D / 2 + SUP_SIDE, x - AXLE_D / 2 + 1.0
+    low = extrude_xz([(0, zi), (0, AXLE_TOP), (top, AXLE_TOP), (top, zc), (edge + zi - zc, zc), (edge, zi)], -hw, hw)
+    low = low - axle_keepout(x) - comb(x)
+    # под верхней осью: растёт из площадки наружу под 45°, за площадку держится четырьмя шейками
+    x = AXLE_X[1]
+    zi, zo = z_top + 0.6 + SUP_SIDE, AXLE_TOP     # на площадке ребро RIB_X высотой 0.6, опора проходит над ним
+    x_end = x - AXLE_D / 2 - 2.6                  # низ опоры у конца оси
+    x_tip = x_end - (zo - zi)                     # откуда опора начинается
+    edge, top = x - AXLE_CLEAR_D / 2 + SUP_SIDE, x - AXLE_D / 2 + 1.0
+    up = extrude_xz([(x_tip, zi), (x_end, zo), (top, zo), (top, zc), (edge + zi - zc, zc), (edge, zi)], -hw, hw)
+    up = up - axle_keepout(x) - comb(x)
+    for xn, ln in ((x_tip, SUP_NECK_L[0]), (edge - SUP_SIDE - 0.6 - SUP_NECK_L[1], SUP_NECK_L[1])):
+        d = zi - z_top + 0.1
+        neck = extrude_xz([(xn - d, z_top - 0.1), (xn + 0.01, zi + 0.01), (xn + ln, zi + 0.01), (xn + ln - d, z_top - 0.1)], 0.9, 0.9 + SUP_NECK_W)
+        up = up + both(neck)
+    # под поперечной стенкой в боковом желобе: растёт из дна желоба под 45°, держится одной шейкой
+    xs = STUB_X[0] - g
+    zf = POCKET_D - SUP_SIDE                      # внутренняя грань не касается дна желоба
+    x0 = xs - 0.4 - (zf + STUB_H)
+    stub = extrude_xz([(x0, zf), (xs - 0.4, -STUB_H), (xs, -STUB_H), (xs, zf)], RIB_Y[1] + 0.6, W / 2 - RIM - 0.6)
+    d = SUP_SIDE + 0.1
+    stub = stub + extrude_xz([(x0 - d, zf + d), (x0, zf - 0.01), (x0 + 1.2, zf - 0.01), (x0 + 1.2 - d, zf + d)], RIB_Y[1] + 0.6, W / 2 - RIM - 0.6)
+    return [("площадка", step), ("нижняя ось", low), ("верхняя ось", up), ("поперечные стенки", both(stub))]
+
+
 def build():
     plate = (rrect(0, -W / 2, L_PLATE + 2 * CORNER_R, W, CORNER_R, 0, T_RIM)
              - box(L_PLATE, -W, -1, L_PLATE + 3 * CORNER_R, W, T_RIM + 1))
@@ -422,7 +495,7 @@ def hook_on_bed(hook, dx, dy):
     return hook.rotate([90, 0, 0]).translate([dx, dy, HOOK_W / 2])
 
 
-HOOK_PRINT = (12.0, 0.0)           # крючок на столе рядом с роликами, дальше от деревьев поддержки каретки
+HOOK_PRINT = (2.0, 0.0)            # крючок на столе рядом с роликами
 TEST_HOOKS = ((-48.0, 0.0), (-48.0, 27.0))   # крючки пробника рядом с верхом каретки
 
 
@@ -490,14 +563,15 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     filled = "--filled" in args
     test = "--test" in args
-    args = [a for a in args if a not in ("--filled", "--test")]
+    bed = "--bed" in args
+    args = [a for a in args if a not in ("--filled", "--test", "--bed")]
     pose_name = "print"
     if "--pose" in args:
         i = args.index("--pose")
         pose_name = args[i + 1]
         del args[i:i + 2]
     name = "electrolux-4055512018-wheel-carrier"
-    if filled:
+    if filled or bed:
         name += "-filled"
     if test:
         name += "-test"
@@ -510,9 +584,15 @@ if __name__ == "__main__":
                    for k, (dx, dy) in enumerate(TEST_HOOKS)]
         parts = [(n, m, None) for n, m in with_pads(on_bed)]
     elif pose_name == "print" and not filled:
+        bare = pose(model, "print")
+        for _, m in supports():
+            model = model + m
         on_bed = [("каретка", pose(model, "print"), PAD_W_BODY), ("крючок", hook_on_bed(hook, *HOOK_PRINT), PAD_W)]
         on_bed += [(f"ролик {i + 1}", wheel_on_bed(y), PAD_W) for i, y in enumerate((WHEEL_PRINT_Y, -WHEEL_PRINT_Y))]
         parts = [(n, m, None) for n, m in with_pads(on_bed)]
+        if bed:    # деталь своим цветом, подложка и опоры отдельным
+            bodies = [bare] + [m for _, m, _ in on_bed[1:]]
+            parts = [p for (n, m, _), b in zip(parts, bodies) for p in ((n, b, None), (n + ": отломать", m - b, TEAR_COLOR))]
     else:
         parts = [("каретка", pose(model, pose_name), BODY_COLOR), ("крючок", pose(hook, pose_name), BODY_COLOR)]
         if filled:
@@ -522,7 +602,7 @@ if __name__ == "__main__":
     print(fname)
     for n, m, _ in parts:
         line = f"  {n}: объём {m.volume() / 1000:.1f} см³, кусков {len(m.decompose())}, статус {m.status()}"
-        if (pose_name == "print" or test) and not filled:
+        if (pose_name == "print" or test) and not filled and not bed:
             # подложка видна как лишняя площадь в первом слое по сравнению со вторым
             extra = m.slice(0.1).area() - m.slice(PAD_H + 0.1).area()
             line += f", подложка {'есть' if extra > 1 else 'НЕТ'} ({extra / 100:.1f} см²)"
