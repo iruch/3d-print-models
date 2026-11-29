@@ -4,6 +4,7 @@
 //
 // Создаёт iso.png, front.png, left.png, right.png, top.png и preview.png (если в 3mf есть миниатюра).
 // С --filled на вход идёт сцена «модель с содержимым», а на выходе один общий вид filled.png.
+// Заголовок и подпись этой картинки меняют --title и --caption: например, для сцены «как детали стоят на столе».
 // Цвета деталей берутся из 3mf (basematerials, displaycolor), детали без цвета красятся в --color.
 // Перед первым запуском: `npm install` в папке tools/.
 // Оси как в слайсере: X — слева направо, Y — от себя (перед = минимальный Y), Z — вверх.
@@ -514,8 +515,8 @@ fs.mkdirSync(outDir, { recursive: true });
 if (opt.filled) {
   // сцена с содержимым: только общий вид, габариты не подписываем — в сцене не только сама модель
   const img = renderIso(scene, color, VIEWS.filled);
-  const caption = 'Содержимое показано условно — печатается только сама модель';
-  fs.writeFileSync(path.join(outDir, 'filled.png'), svgToPng(isoSvg(img, name, VIEWS.filled.title, caption)));
+  const caption = opt.caption ?? 'Содержимое показано условно — печатается только сама модель';
+  fs.writeFileSync(path.join(outDir, 'filled.png'), svgToPng(isoSvg(img, name, opt.title ?? VIEWS.filled.title, caption)));
   console.log(`Деталей в сцене: ${new Set(scene.parts).size}, треугольников: ${tris.length / 9}`);
   console.log(`Картинка: ${path.resolve(outDir, 'filled.png')}`);
 } else {
