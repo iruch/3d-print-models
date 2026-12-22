@@ -3,10 +3,10 @@
 # dependencies = ["numpy", "manifold3d==3.3.2"]
 # ///
 """Каретка с двумя колёсами для верхней корзины посудомоечной машины Electrolux, деталь 4055512018.
-Две детали: каретка (пластина с осями и усиками) и крючок, который защёлкивается в пазу на её торце.
+Крючок со сплошным хвостовиком держит печатный поперечный штифт с защёлкой.
 Каретка печатается стоя, и слои у неё идут поперёк. Литой язычок крючка так из ASA ломался по слою, поэтому
 крючок отдельный: он печатается на боку, и слои у него идут вдоль язычка. В файле для печати каретка,
-крючок и два ролика.
+крючок, штифт и два ролика.
 Все размеры в мм. X — вдоль детали (0 = скруглённый конец, дальше к крючку),
 Y — поперёк (0 = середина), Z — по толщине (0 = задняя плоскость, плюс — к колёсам).
 
@@ -14,11 +14,13 @@ Y — поперёк (0 = середина), Z — по толщине (0 = за
 пары стенок (усики) держат проволоку, направляющая проходит между колёсами.
 
 uv run carrier.py                 -> для печати: electrolux-4055512018-wheel-carrier.3mf,
-                                     каретка, крючок и два ролика, у каждой детали подложка,
+                                     каретка, крючок, штифт и два ролика, у каждой детали подложка,
                                      у каретки ещё распорки и опоры: слайсерная поддержка не нужна
 uv run carrier.py --bed           -> сцена для картинки стола: подложки, распорки и опоры другим цветом, не для печати
-uv run carrier.py --test          -> пробник: верх с замком, низ с длинными клипсами и штатный крючок
-uv run carrier.py --section       -> разрез замка через зубья и проволоку для иллюстрации
+uv run carrier.py --test          -> верх с замком, крючок, штифт и три посадки нижних клипс
+uv run carrier.py --section       -> разрез замка через штифт и проволоку для иллюстрации
+uv run carrier.py --clip          -> разрез нижней клипсы через опору проволоки
+uv run carrier.py --key           -> поперечное сечение через ножки и головку штифта
 uv run carrier.py --filled        -> сцена для картинки: деталь, колёса, проволока, не для печати
 uv run carrier.py --pose back     -> положение: print — стоя на скруглённом торце (по умолчанию),
                                      wheels — колёсами вверх, back — спинкой вверх
@@ -64,7 +66,7 @@ LIP_START, LIP_TIP = 5.8, 7.6  # начало внутреннего скоса 
 WIRE_CH = 1.05                 # фаска напротив носика для заведения проволоки под углом
 HOOK_R = 1.6                   # внутренний радиус крючка
 
-# Крючок — отдельная деталь. Две половины хвостовика пружинят вдоль слоёв, на каждой по два зуба.
+# Сплошной хвостовик и две стенки гнезда прошиты насквозь поперечным штифтом.
 HOOK_W = 22.0                  # ширина крючка (литой язычок 27 мм): по бокам паза нужны стенки
 HOOK_BACK = 3.4                # наращивание со стороны корзины. Со стороны проволоки плоскость осталась на Z = 1.4
 TOP_X = 84.8                   # торец каретки: здесь кончаются стенки верхней пары, отсюда выходит крючок
@@ -74,16 +76,20 @@ SLOT_X0 = 73.2                 # дно паза за скосом, с запа�
 SOCKET_FRONT_Y = 15.4          # блок со стороны колёс: до наружной грани внутренней стенки верхней пары
 SOCKET_BACK_Y = 12.7           # до внутренней стенки верхней клипсы оставляем 0.7 мм для изгиба
 SOCKET_BACK = 5.6              # сзади за пазом остаётся 2.05 мм пластика
-FIT_Z, FIT_Y = 0.15, 0.2       # зазор на сторону. Под нагрузкой держат прямые упоры в окнах
+FIT_Z, FIT_Y = 0.15, 0.2       # зазор хвостовика на сторону
 TONGUE_CH = 0.9                # заходная фаска паза
-FORK_T = 1.3                   # толщина каждой половины хвостовика. Между ними 2.2 мм для сжатия
-FORK_ROOT = 84.5               # центр круглого конца прорези. До гнезда проволоки остаётся сплошное сечение
-FORK_X = SLOT_X0 + 0.2         # торец хвостовика и запас до дна паза
-LOCK_X = FORK_X + 2.4          # прямой упор поперёк направления вытягивания
-LOCK_H = 0.9                   # вылет зуба, за стенку паза заходит на 0.75 мм
-LOCK_LAND = 0.65               # площадка между заходным скосом зуба и упором
-LOCK_Y = (2.2, 8.6)            # два зуба по ширине каждой половины, симметрично относительно Y = 0
-LOCK_SIDE, LOCK_END = 0.4, 0.32  # зазоры в окне сбоку и за упором
+TAIL_X = SLOT_X0               # для совмещения окон вставляем крючок до дна
+KEY_X = 78.4                   # середина прямоугольного канала, от скруглённого торца
+KEY_T, KEY_W = 3.6, 6.6        # толщина по X, ширина по Y. Штифт идёт от спинки к колёсам
+KEY_FIT = 0.2                  # на сторону между штифтом и окном
+KEY_HEAD = 1.6                 # толщина головки на спинке
+KEY_BEAM = 1.55                # толщина каждой упругой ножки
+KEY_TOOTH = 0.95               # вылет зуба наружу
+KEY_FACE = T_RIM + PLATEAU_T   # плоская площадка под защёлками
+KEY_STOP = KEY_FACE + 0.3      # плечики выходят за площадку на 0.3 мм
+KEY_TIP = KEY_STOP + 2.4       # конец скоса
+KEY_ROOT = -SOCKET_BACK + 2.2  # середина круглого конца прорези
+KEY_COLOR = "#a54432"
 TEST_X = 69.5                  # пробник: верх каретки от этого места до торца, за чашей верхней оси
 TEST_LOW = (13.5, 38.0)        # второй срез пробника с обеими нижними клипсами
 
@@ -94,10 +100,12 @@ TEST_LOW = (13.5, 38.0)        # второй срез пробника с об�
 # до места под зацепами, стенки оставались разведёнными, и проволока выскакивала.
 CLIP_X = (17.0, 35.0)          # пара стенок у скруглённого конца: от и до по длине
 WINDOW_X = (17.0, 27.0)        # сквозное отверстие: как на оригинале
-CLIP_H = 9.2                   # стенки и зубья нижней пары вынесены ещё на 1.2 мм к корзине
-TOOTH_STOP = 5.3               # треугольный зуб нижней пары: от задней плоскости до упора
-TOOTH_RISE = 0.4               # упор подрезан: вершина зуба настолько дальше от пластины, чем корень
-TOOTH_GAP = 1.8                # зазор между вершинами зубьев
+CLIP_H = 8.0                   # вернули высоту до удлинения. Ширина входа осталась прежней
+TOOTH_GAP = 1.8                # вход между встречными зубьями
+LOW_D = 3.3                    # номинал для полной каретки. По пробнику можно выбрать другой
+LOW_SIZES = (3.0, 3.3, 3.6)   # снизу одна, две или три лунки на стороне осей
+SEAT_W = 2.2                   # ширина опоры между стенками, без перемычки между ними
+SEAT_PLAY = 0.08               # осевой запас от опоры до зубьев по толщине проволоки
 RIB_Y = (14.2, 15.4)           # продольное ребро
 INNER_Y = 13.4                 # внутренняя стенка пары: от INNER_Y до RIB_Y[1], 2.0 мм
 OUTER_Y = 19.2                 # наружная стенка пары: от OUTER_Y до края, 1.8 мм
@@ -135,12 +143,12 @@ WHEEL_BORE_D = AXLE_D + 0.5    # отверстие: зазор, чтобы ро
 WHEEL_CBORE_D = BARB_D + 1.2   # выборка на торце под защёлку оси
 WHEEL_CBORE_H = 2.3            # её глубина; остаётся осевой люфт около 0.5 мм
 WHEEL_PRINT_X = 47.0           # где ролики лежат на столе: в стороне от каретки,
-WHEEL_PRINT_Y = 40.0           # подложки всех трёх деталей не ближе PAD_GAP друг к другу
+WHEEL_PRINT_Y = 40.0           # подложки соседних деталей не ближе PAD_GAP друг к другу
 
 # Подложки: кольцо в один первый слой вокруг пятна каждой детали на столе, после печати отрывается, как кайма.
 # Без них сопло цепляет деталь и срывает со стола.
 PAD_W_BODY = 12.0             # у каретки: столько вокруг всего, что стоит на столе, вместе с распорками
-PAD_W = 8.0                   # у крючка и роликов
+PAD_W = 8.0                   # у крючка, штифта, роликов и пробных деталей
 PAD_H = 0.25                  # толщина: только первый слой
 PAD_GAP = 2.0                 # между подложками соседних деталей: не сливаются
 
@@ -168,7 +176,7 @@ SUP_RIDGE, SUP_GROOVE, SUP_GROOVE_H = 1.2, 0.8, 0.4   # верх опоры по
 SUP_HOLD = ((16.4, 0.5), (20.7, 0.8))   # где опора приварена к оси без зазора: место и длина вдоль оси. Держит её конец
 
 # только для картинки: проволока корзины, направляющая
-WIRE_D = 3.0                   # проволока: по радиусу крючка
+WIRE_D = LOW_D                 # диаметр для иллюстрации
 WIRE_Y = (RIB_Y[1] + OUTER_Y) / 2   # середина канала для каждой вертикальной проволоки
 RAIL_H = 20.0                  # направляющая между колёсами
 BODY_COLOR, WHEEL_COLOR, WIRE_COLOR, RAIL_COLOR = None, "#5d636e", "#d9822b", "#8d99a8"
@@ -286,35 +294,43 @@ def hook_pts():
     outer = [(c[0] + r_out * np.sin(a), c[1] - r_out * np.cos(a)) for a in np.linspace(0, a_end, 14)]
     arc_in = [(c[0] + r * np.sin(a), c[1] - r * np.cos(a)) for a in np.linspace(np.pi / 2, 0, 12)]
     nose = L_TOTAL - LIP_T - LIP_RETURN
-    return ([(FORK_X, -HOOK_BACK)] + outer + [(L_TOTAL, LIP_DROP), (nose + 0.45, LIP_DROP),
+    return ([(TAIL_X, -HOOK_BACK)] + outer + [(L_TOTAL, LIP_DROP), (nose + 0.45, LIP_DROP),
                                              (nose, LIP_TIP), (L_TOTAL - LIP_T, LIP_START)]
-            + arc_in + [(FORK_X, LIP_T)])
+            + arc_in + [(TAIL_X, LIP_T)])
+
+
+def key_channel():
+    """Одно и то же окно вырезается в обеих стенках каретки и в сплошном хвостовике."""
+    a, b = KEY_T / 2 + KEY_FIT, KEY_W / 2 + KEY_FIT
+    return box(KEY_X - a, -b, -SOCKET_BACK - 1, KEY_X + a, b, KEY_FACE + 2)
 
 
 def hook_part():
-    """Прорезь с круглым концом делит хвостовик на две пружины. Зубья входят скосом вперёд."""
+    """Сплошная полоса. Со стороны стола у хвостовика фаски под расплющивание первого слоя."""
     hw = HOOK_W / 2
     m = extrude_xz(hook_pts(), -hw, hw)
-    mid = (LIP_T - HOOK_BACK) / 2
-    r = (LIP_T + HOOK_BACK) / 2 - FORK_T
-    arc = [(FORK_ROOT + r * np.cos(a), mid + r * np.sin(a)) for a in np.linspace(-np.pi/2, np.pi/2, 25)]
-    # У концов оставляем место для поворота обеих половин при проходе зубьев по стенке.
-    gap = [(FORK_X - 1, mid - r - 0.35), (LOCK_X, mid - r)] + arc + [(LOCK_X, mid + r), (FORK_X - 1, mid + r + 0.35)]
-    m = m - extrude_xz(gap, -hw - 1, hw + 1)
-    y0, y1 = LOCK_Y
     for z, sg in ((LIP_T, 1), (-HOOK_BACK, -1)):
-        tip = z + sg * LOCK_H
-        base = z - sg * 0.2
-        tooth = extrude_xz([(FORK_X, base), (FORK_X, z), (LOCK_X - LOCK_LAND, tip),
-                            (LOCK_X, tip), (LOCK_X, base)], y0 - 1, y1 + 1)
-        # Скосы под 45° с обеих сторон, у основания зуб входит в стенку с перекрытием.
-        tooth = tooth ^ extrude_yz([(y0 - 0.2, base), (y0 + LOCK_H + 0.1, tip + sg * 0.1),
-                                    (y1 - LOCK_H - 0.1, tip + sg * 0.1), (y1 + 0.2, base)], FORK_X - 1, LOCK_X + 1)
-        m = m + both(tooth)
-        # Фаски под расплющивание первого слоя и остаток подложки.
         m = m - extrude_yz([(-hw - 0.01, z + sg * 0.01), (-hw + 0.4, z + sg * 0.01),
                             (-hw - 0.01, z - sg * 0.4)], 0, TOP_X)
-    return m
+    return m - key_channel()
+
+
+def cross_key():
+    """Штифт в сборке. Ножки пружинят в плоскости печати, вырыв крючка нагружает их поперёк."""
+    w, z = KEY_W / 2, -SOCKET_BACK
+    r = w - KEY_BEAM
+    # От широкой шляпки до концов, затем обратно вдоль скруглённой прорези.
+    half = [(0, z - KEY_HEAD), (w + 1.8, z - KEY_HEAD), (w + 1.8, z), (w, z),
+            (w, KEY_STOP), (w + KEY_TOOTH, KEY_STOP), (w + KEY_TOOTH, KEY_STOP + 0.55),
+            (w - 0.15, KEY_TIP), (r, KEY_TIP)]
+    arc = [(r*np.cos(a), KEY_ROOT + r*np.sin(a)) for a in np.linspace(0, -np.pi, 25)]
+    pts = half + arc + [(-y, h) for y, h in reversed(half[1:])]
+    return extrude_yz(pts, KEY_X - KEY_T / 2, KEY_X + KEY_T / 2)
+
+
+def key_on_bed(dx, dy):
+    """Штифт лежит плашмя, пружины вдоль оси X стола."""
+    return cross_key().rotate([0, 90, 0]).translate([dx, dy, KEY_X + KEY_T / 2])
 
 
 def socket():
@@ -328,13 +344,12 @@ def socket():
 
 
 def slot():
-    """Окна проходят через обе стенки. Верх каждого окна — плоский упор и короткий мостик при печати."""
+    """Паз до упора. Фаска помогает завести торец хвостовика."""
     hw = HOOK_W / 2 + FIT_Y
     z0, z1, ch = -HOOK_BACK - FIT_Z, LIP_T + FIT_Z, TONGUE_CH
     m = box(SLOT_X0, -hw, z0, TOP_X + 1, hw, z1)
-    windows = both(box(SLOT_X0 + 0.25, LOCK_Y[0] - LOCK_SIDE, -SOCKET_BACK - 1,
-                       LOCK_X + LOCK_END, LOCK_Y[1] + LOCK_SIDE, T_RIM + PLATEAU_T + 1))
-    return m + windows + extrude_xz([(TOP_X - ch, z0), (TOP_X + 0.01, z0 - ch), (TOP_X + 0.01, z1 + ch), (TOP_X - ch, z1)], -hw, hw)
+    return m + extrude_xz([(TOP_X - ch, z0), (TOP_X + 0.01, z0 - ch),
+                           (TOP_X + 0.01, z1 + ch), (TOP_X - ch, z1)], -hw, hw)
 
 
 def axle_keepout(x):
@@ -433,7 +448,21 @@ def braces():
     return out
 
 
-def build():
+def stop_depth(diameter):
+    """Кромка зуба касается круглой проволоки не на макушке, а в половине зазора от оси."""
+    r = diameter / 2
+    return STUB_H + r + np.sqrt(r*r - (TOOTH_GAP / 2)**2) + SEAT_PLAY
+
+
+def low_seat():
+    """Упор за сквозным окном поднимается от дна канала под 45°. Стенки остаются раздельными."""
+    x0, x1 = WINDOW_X[1] + 0.15, CLIP_X[1] - 0.15
+    z = FLOOR_Z + 0.2
+    return extrude_xz([(x0, z), (x0 + z + STUB_H, -STUB_H), (x1, -STUB_H), (x1, z)],
+                      WIRE_Y - SEAT_W / 2, WIRE_Y + SEAT_W / 2)
+
+
+def build(diameter=LOW_D):
     plate = (rrect(0, -W / 2, L_PLATE + 2 * CORNER_R, W, CORNER_R, 0, T_RIM)
              - box(L_PLATE, -W, -1, L_PLATE + 3 * CORNER_R, W, T_RIM + 1))
     z_top = T_RIM + PLATEAU_T
@@ -458,13 +487,15 @@ def build():
     # Перекрываем кромку окна на 0.05 мм, чтобы на стыке не оставалось ребра нулевой толщины.
     model = model - both(notch(x0 - NOTCH_W, x0, OUTER_Y - 0.05, W / 2 + 1) + notch(x1, x1 + NOTCH_W, OUTER_Y, W / 2 + 1))
     outline = [(x0, T_RIM), (x1, T_RIM), (x1, -CLIP_H), (x_tip, -CLIP_H), (x0, SLOPE_Z)]
-    barbs = (barb(RIB_Y[1], 1, x0, x1, -CLIP_H, tooth_y, TOOTH_STOP, TOOTH_RISE)
-             + barb(OUTER_Y, -1, x0, x1, -CLIP_H, tooth_y, TOOTH_STOP, TOOTH_RISE)) ^ extrude_xz(outline, 0, W)
+    # Прямое плечо зуба над проволокой, плавный скос со стороны входа.
+    stop = stop_depth(diameter)
+    barbs = (barb(RIB_Y[1], 1, x0, x1, -CLIP_H, tooth_y, stop, 0)
+             + barb(OUTER_Y, -1, x0, x1, -CLIP_H, tooth_y, stop, 0)) ^ extrude_xz(outline, 0, W)
     model = model + both(extrude_xz(outline, OUTER_Y, W / 2)
                          + wall(INNER_Y, RIB_Y[1], x_tip, x1, CLIP_H, CLIP_H)
                          + extrude_yz([(INNER_Y + 0.1, FLOOR_Z + 0.1), (INNER_Y - 1.3, FLOOR_Z + 0.1),
                                        (INNER_Y + 0.1, FLOOR_Z - 1.3)], x0 - 1.2, x1)
-                         + barbs)
+                         + barbs + low_seat())
     model = model - both(box(wx0, WINDOW_Y[0], FLOOR_Z, wx1, WINDOW_Y[1], z_top + 1))
 
     # пара у крючка: стенки выросли из пластины, а не висят на тонкой полоске, между стенками сквозной просвет
@@ -495,10 +526,12 @@ def build():
         model = model - cyl(x, 0, -0.01, DISH_DEPTH, DISH_D, AXLE_HOLE_D)
         model = model - cyl(x, 0, -1, AXLE_TOP + 1, AXLE_HOLE_D)
         model = model - box(x - BARB_D, -SLIT_W / 2, AXLE_TOP - SLIT_L, x + BARB_D, SLIT_W / 2, AXLE_TOP + 1)
-    # паз под хвостовик крючка вырезается последним: в него не должно попасть ничего из добавленного выше
+    # Плоский пояс вокруг выхода штифта. Обе ножки опираются на площадку одинаковой высоты.
+    model = model + box(PLATEAU_END - 0.5, -6, T_RIM - 0.2, KEY_X + KEY_T / 2 + 1.2, 6, KEY_FACE)
+    # Входная фаска для горизонтальной проволоки.
     lead = extrude_xz([(TOP_X - WIRE_CH, T_RIM), (TOP_X + 0.1, T_RIM - WIRE_CH - 0.1),
                        (TOP_X + 0.1, T_RIM + 1), (TOP_X - WIRE_CH, T_RIM + 1)], -W, W)
-    return model - slot() - lead
+    return model - slot() - key_channel() - lead
 
 
 def wheel_body():
@@ -532,7 +565,7 @@ def footprint(m):
     return CrossSection(outer)
 
 
-def with_pads(parts, hook_pos):
+def with_pads(parts, key_pos):
     """parts — список (имя, деталь на столе, ширина кольца). Каждой детали — подложка: одно пятно вокруг всего,
     что у неё стоит на столе, без вырезов между распорками. Если подложки соседних деталей ближе PAD_GAP,
     генератор останавливается: надо поправить раскладку."""
@@ -547,12 +580,13 @@ def with_pads(parts, hook_pos):
     result = []
     for (name, m, _), fp, outer in zip(parts, fps, outs):
         pad = outer - fp.offset(-0.05, JoinType.Round)
-        if name == "крючок":
-            # Подложка в глубине прорези склеила бы обе пружины первым слоем.
-            dx, dy = hook_pos
-            z0, z1 = -HOOK_BACK + FORK_T - 0.6, LIP_T - FORK_T + 0.6
-            clear = CrossSection.square([FORK_ROOT - FORK_X + (z1 - z0) / 2 + 1.5, z1 - z0])
-            pad = pad - clear.translate([dx + FORK_X - 1.5, dy - z1])
+        if name == "штифт":
+            # Оставляем прорезь между пружинами открытой уже на первом слое.
+            dx, dy = key_pos
+            width = KEY_W - 2 * KEY_BEAM + 0.8
+            start = KEY_ROOT - width / 2
+            clear = CrossSection.square([KEY_TIP + 1.5 - start, width])
+            pad = pad - clear.translate([dx + start, dy - width / 2])
         result.append((name, m + Manifold.extrude(pad, PAD_H)))
     return result
 
@@ -561,7 +595,7 @@ def basket():
     """Как деталь стоит в машине, только для картинки: проволока корзины и направляющая между колёсами."""
     z_h = LIP_T + WIRE_D / 2
     wires = (Manifold.cylinder(120, WIRE_D / 2, circular_segments=64).rotate([-90, 0, 0])
-             .translate([HOOK_X - 0.15, -60, z_h]))
+             .translate([HOOK_X - 0.5, -60, z_h]))
     length = HOOK_X - 6.0
     # Показываем отдельные участки проволоки в посадочных местах. Изгибы у сварного стыка не измерены.
     for side in (1, -1):
@@ -573,21 +607,44 @@ def basket():
 
 
 def test_pieces(model, hook):
-    """Два отрезка каретки в положении печати. Снизу срезаем ось вровень с площадкой."""
+    """Один верх с замком и три низа. Лунки на плоскости со стороны осей показывают номер."""
     top = model ^ box(TEST_X, -W, -20, L_TOTAL + 5, W, 40)
+    parts = [("верх каретки", pose(top.translate([-TEST_X, 0, 0]), "print").translate([0, 31, 0]), PAD_W),
+             ("крючок", hook_on_bed(hook, *TEST_HOOK), PAD_W),
+             ("штифт", key_on_bed(*TEST_KEY), PAD_W)]
     x0, x1 = TEST_LOW
-    low = model ^ box(x0, -W, -20, x1, W, T_RIM + PLATEAU_T)
-    return [("верх каретки", pose(top.translate([-TEST_X, 0, 0]), "print"), PAD_W),
-            ("нижние клипсы", pose(low.translate([-x0, 0, 0]), "print").translate([-38, 0, 0]), PAD_W),
-            ("крючок", hook_on_bed(hook, *TEST_HOOK), PAD_W)]
+    z = T_RIM + PLATEAU_T
+    locations = [(-38, 31), (-38, -31), (0, -31)]
+    for k, (d, (dx, dy)) in enumerate(zip(LOW_SIZES, locations, strict=True), 1):
+        low = build(d) ^ box(x0, -W, -20, x1, W, z)
+        for i in range(k):
+            low = low - cyl(30.5, (i - (k-1)/2)*3.8, z - 0.7, z + 1, 2.0)
+        m = pose(low.translate([-x0, 0, 0]), "print").translate([dx, dy, 0])
+        parts.append((f"низ {k} ({d:.1f} мм)", m, PAD_W))
+    return parts
 
 
 def lock_section(model, hook):
-    """Сечение по середине зуба. Виден упор в стенку окна, перед носиком показана проволока."""
-    y = sum(LOCK_Y) / 2
+    """Сечение через одну ножку штифта, обе стенки гнезда и горизонтальную проволоку."""
+    y = KEY_W / 2 - KEY_BEAM * 0.75
     slab = box(TEST_X, y, -10, L_TOTAL + 1, y + 0.6, 12)
     return [("гнездо", model ^ slab, None), ("крючок", hook ^ slab, "#247480"),
-            ("проволока", basket()[0][1] ^ slab, WIRE_COLOR)]
+            ("штифт", cross_key() ^ slab, KEY_COLOR), ("проволока", basket()[0][1] ^ slab, WIRE_COLOR)]
+
+
+def key_section(model, hook):
+    """Разрез поперёк хвостовика с обеими защёлками штифта."""
+    slab = box(KEY_X, -9, -10, KEY_X + 0.5, 9, KEY_TIP + 1)
+    return [(n, (m ^ slab).rotate([0, 0, 90]), c) for n, m, c in
+            [("гнездо", model, None), ("крючок", hook, "#247480"), ("штифт", cross_key(), KEY_COLOR)]]
+
+
+def clip_section(model):
+    """Сечение сквозь нижние зубья и площадку под проволокой."""
+    x = CLIP_X[1] - 1.5
+    slab = box(x, 12, -11, x + 0.5, 22, 4)
+    return [("клипса", (model ^ slab).rotate([0, 0, 90]), None),
+            ("проволока", (basket()[0][1] ^ slab).rotate([0, 0, 90]), WIRE_COLOR)]
 
 
 def hook_on_bed(hook, dx, dy):
@@ -598,6 +655,8 @@ def hook_on_bed(hook, dx, dy):
 
 HOOK_PRINT = (-19.5, 0.0)          # крючок на столе между роликами
 TEST_HOOK = (-48.0, 0.0)          # крючок рядом с верхом каретки
+KEY_PRINT = (-37.0, 65.0)         # штифт в углу стола отдельно от подложки каретки
+TEST_KEY = (33.0, 30.0)
 
 
 def pose(model, name):
@@ -672,14 +731,16 @@ if __name__ == "__main__":
     test = "--test" in args
     bed = "--bed" in args
     section = "--section" in args
-    args = [a for a in args if a not in ("--filled", "--test", "--bed", "--section")]
+    clip = "--clip" in args
+    key = "--key" in args
+    args = [a for a in args if a not in ("--filled", "--test", "--bed", "--section", "--clip", "--key")]
     pose_name = "print"
     if "--pose" in args:
         i = args.index("--pose")
         pose_name = args[i + 1]
         del args[i:i + 2]
     name = "electrolux-4055512018-wheel-carrier"
-    if filled or bed or section:
+    if filled or bed or section or clip or key:
         name += "-filled"
     if test:
         name += "-test"
@@ -690,23 +751,29 @@ if __name__ == "__main__":
     if model.is_empty() or len(model.decompose()) != 1:
         raise ValueError("Каретка должна быть единым телом")
     hook = hook_part()
-    if section:
+    if key:
+        parts = key_section(model, hook)
+    elif clip:
+        parts = clip_section(model)
+    elif section:
         parts = lock_section(model, hook)
     elif test:
-        parts = [(n, m, None) for n, m in with_pads(test_pieces(model, hook), TEST_HOOK)]
+        parts = [(n, m, None) for n, m in with_pads(test_pieces(model, hook), TEST_KEY)]
     elif pose_name == "print" and not filled:
         if bed:
             bare = pose(model, "print")
         for _, m in supports() + braces():
             model = model + m
-        on_bed = [("каретка", pose(model, "print"), PAD_W_BODY), ("крючок", hook_on_bed(hook, *HOOK_PRINT), PAD_W)]
+        on_bed = [("каретка", pose(model, "print"), PAD_W_BODY), ("крючок", hook_on_bed(hook, *HOOK_PRINT), PAD_W),
+                  ("штифт", key_on_bed(*KEY_PRINT), PAD_W)]
         on_bed += [(f"ролик {i + 1}", wheel_on_bed(y), PAD_W) for i, y in enumerate((WHEEL_PRINT_Y, -WHEEL_PRINT_Y))]
-        parts = [(n, m, None) for n, m in with_pads(on_bed, HOOK_PRINT)]
+        parts = [(n, m, None) for n, m in with_pads(on_bed, KEY_PRINT)]
         if bed:    # деталь своим цветом, подложка, распорки и опоры отдельным
             bodies = [bare] + [m for _, m, _ in on_bed[1:]]
             parts = [p for (n, m, _), b in zip(parts, bodies) for p in ((n, b, None), (n + ": отломать", m - b, TEAR_COLOR))]
     else:
-        parts = [("каретка", pose(model, pose_name), BODY_COLOR), ("крючок", pose(hook, pose_name), BODY_COLOR)]
+        parts = [("каретка", pose(model, pose_name), BODY_COLOR), ("крючок", pose(hook, pose_name), BODY_COLOR),
+                 ("штифт", pose(cross_key(), pose_name), KEY_COLOR)]
         if filled:
             parts += [(f"wheel-{i + 1}", pose(wheel(x), pose_name), WHEEL_COLOR) for i, x in enumerate(AXLE_X)]
             parts += [(n, pose(m, pose_name), c) for n, m, c in basket()]
@@ -714,7 +781,7 @@ if __name__ == "__main__":
     print(fname)
     for n, m, _ in parts:
         line = f"  {n}: объём {m.volume() / 1000:.1f} см³, кусков {len(m.decompose())}, статус {m.status()}"
-        if (pose_name == "print" or test) and not filled and not bed and not section:
+        if (pose_name == "print" or test) and not (filled or bed or section or clip or key):
             # подложка видна как лишняя площадь в первом слое по сравнению со вторым
             extra = m.slice(0.1).area() - m.slice(PAD_H + 0.1).area()
             if extra <= 1 or len(m.decompose()) != 1:
